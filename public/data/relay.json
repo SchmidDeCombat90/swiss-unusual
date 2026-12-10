@@ -1,0 +1,21 @@
+{
+  "generatedAt": "2026-12-10T07:20:00.000Z",
+  "quake": { "time": "2026-12-09T21:45:29.000Z", "magnitude": 1.04, "place": "Realp UR" },
+  "energy": null,
+  "avalanche": null,
+  "atlas": {
+    "zurichDogs": [
+      { "name": "Luna", "count": 122 },
+      { "name": "Coco", "count": 55 },
+      { "name": "Nala", "count": 52 },
+      { "name": "Leo", "count": 46 },
+      { "name": "Milo", "count": 45 },
+      { "name": "Bella", "count": 41 }
+    ],
+    "zurichDogsYear": "2025",
+    "baselToilets": 159,
+    "baselDogSigns": 316,
+    "stGallenBins": 249,
+    "fondueRaclette": 22
+  }
+}

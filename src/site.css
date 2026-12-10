@@ -1,0 +1,55 @@
+/* Compléments au thème Alpina : uniquement des gros chiffres et la mise en page des tuiles. */
+body {
+  margin: 0;
+  font-family: var(--al-font);
+  background: var(--al-bg);
+  color: var(--al-ink);
+}
+
+.site-header nav a { text-decoration: none; }
+
+.big {
+  font-size: clamp(3rem, 6vw, 4.5rem);
+  line-height: 1;
+  font-weight: 650;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+  margin: 0;
+}
+
+.huge {
+  font-size: clamp(6rem, 14vw, 12.5rem);
+  line-height: 0.85;
+  font-weight: 650;
+  letter-spacing: -0.05em;
+  margin: 0;
+}
+
+.bar-row {
+  display: grid;
+  grid-template-columns: 5rem 1fr 2.5rem;
+  gap: var(--al-space-3);
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+}
+.bar-row .bar { height: 0.875rem; background: var(--al-ink); }
+.bar-row .bar.first { background: var(--al-accent); }
+.bar-row .n { text-align: right; }
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  gap: 1px;
+  background: color-mix(in srgb, currentColor 25%, transparent);
+  border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+}
+.tile { background: var(--al-bg); padding: var(--al-space-6); display: flex; flex-direction: column; gap: var(--al-space-2); }
+
+.panel { background: var(--al-soft); padding: var(--al-space-6); display: flex; flex-direction: column; gap: var(--al-space-3); }
+.panel.ink { background: var(--al-ink); color: var(--al-bg); }
+.answer { padding: var(--al-space-8); border: 2px solid var(--al-ink); display: flex; flex-direction: column; gap: var(--al-space-4); }
+.answer.yes { background: var(--al-accent); color: var(--al-on-accent); border-color: var(--al-accent); }
+
+.cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: var(--al-space-6); }
+.muted { color: var(--al-muted); }
+.soon { border: 2px dashed var(--al-line); padding: var(--al-space-8); }
