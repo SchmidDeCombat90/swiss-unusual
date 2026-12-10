@@ -60,7 +60,7 @@ function temperature(spot: Spot, water: Load<Water[]>, relay: Load<Relay>): { t:
   const now = Date.now() / 1000
   const best = series.reduce((a, b) => (Math.abs(b[0] - now) < Math.abs(a[0] - now) ? b : a))
   // au-delà de la fin de la prévision, on n'affiche rien plutôt qu'une valeur périmée
-  return Math.abs(best[0] - now) > 6 * 3600 ? { t: null, how: 'modèle Alplakes' } : { t: best[1], how: 'surface, modèle Alplakes (Eawag)' }
+  return Math.abs(best[0] - now) > 6 * 3600 ? { t: null, how: 'modèle Alplakes' } : { t: best[1], how: 'en surface, simulée par Alplakes' }
 }
 
 function Swim({ city, water, relay }: { city: City; water: Load<Water[]>; relay: Load<Relay> }) {
