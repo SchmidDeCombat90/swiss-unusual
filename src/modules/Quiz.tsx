@@ -18,7 +18,7 @@ export function Quiz() {
   const data = useLoad(all)
   return (
     <Section id="quiz">
-      <SectionHead num="03" title="Devine la commune" aside={`${ROUNDS} manches · clique sur la carte`} />
+      <SectionHead num="03" title="Place la commune sur la carte" aside={`${ROUNDS} manches · un clic, un point`} />
       <GridItem small={4} medium={8} large={12}>
         <Shown load={data}>{([c, v, q, t]) => <Game communes={c} votes={v} quakes={q} topo={t} />}</Shown>
       </GridItem>
@@ -36,9 +36,28 @@ function pickRound(pool: Commune[], used: Set<number>): Commune {
 /** Score dégressif : 5000 points à 0 km, environ la moitié à 30 km. */
 const score = (d: number) => Math.round(MAX * Math.exp(-d / 43))
 
+type Level = 'villes' | 'bourgs' | 'expert'
+const LEVELS: { id: Level; label: string; min: number; hint: string }[] = [
+  { id: 'villes', label: 'Villes', min: 10000, hint: '10 000 habitants et plus' },
+  { id: 'bourgs', label: 'Bourgs', min: 2000, hint: '2000 habitants et plus' },
+  { id: 'expert', label: 'Expert', min: 0, hint: 'toutes les communes' },
+]
+
 function Game({ communes, votes, quakes, topo }: { communes: CommunesFile; votes: VotesFile; quakes: Quake[]; topo: ChTopo }) {
+  const [level, setLevel] = useState<Level>('villes')
+  const hasPop = communes.communes.some((c) => c.pop != null)
   // Communes avec prix et résultats de votation, pour que les indices aient du sens
-  const pool = useMemo(() => communes.communes.filter((c) => c.price != null && votes.communes[c.id]), [communes, votes])
+  const pool = useMemo(() => {
+    const min = hasPop ? LEVELS.find((l) => l.id === level)!.min : 0
+    return communes.communes.filter((c) => c.price != null && votes.communes[c.id] && (c.pop ?? 0) >= min)
+  }, [communes, votes, level, hasPop])
+  return <Rounds key={level} pool={pool} level={level} setLevel={hasPop ? setLevel : undefined} communes={communes} votes={votes} quakes={quakes} topo={topo} />
+}
+
+function Rounds({ pool, level, setLevel, communes, votes, quakes, topo }: {
+  pool: Commune[]; level: Level; setLevel?: (l: Level) => void
+  communes: CommunesFile; votes: VotesFile; quakes: Quake[]; topo: ChTopo
+}) {
   const [round, setRound] = useState(1)
   const [used] = useState(() => new Set<number>())
   const [target, setTarget] = useState(() => pickRound(pool, used))
@@ -86,10 +105,14 @@ function Game({ communes, votes, quakes, topo }: { communes: CommunesFile; votes
         <Typography variant="caption">Score final</Typography>
         <p className="huge" style={{ color: 'var(--al-accent)' }}>{fmt0(total)}</p>
         <Typography variant="lead">sur {fmt0(ROUNDS * MAX)} points possibles.</Typography>
+        <Typography variant="caption">Niveau {LEVELS.find((l) => l.id === level)!.label.toLowerCase()}</Typography>
         <ol style={{ margin: 0, paddingLeft: '1.25rem', display: 'flex', flexDirection: 'column', gap: 'var(--al-space-2)' }}>
           {history.map((h) => <li key={h.name}>{h.name} : à {fmt0(h.d)} km, {fmt0(h.pts)} pts</li>)}
         </ol>
-        <div><Button onClick={restart}>Rejouer</Button></div>
+        <div style={{ display: 'flex', gap: 'var(--al-space-3)', flexWrap: 'wrap' }}>
+          <Button onClick={restart}>Rejouer</Button>
+          {setLevel && level !== 'expert' ? <Button variant="outline" onClick={() => setLevel(level === 'villes' ? 'bourgs' : 'expert')}>Niveau suivant</Button> : null}
+        </div>
       </div>
     )
   }
@@ -104,6 +127,16 @@ function Game({ communes, votes, quakes, topo }: { communes: CommunesFile; votes
   return (
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--al-space-8)' }}>
       <div style={{ flex: '1 1 20rem', display: 'flex', flexDirection: 'column', gap: 'var(--al-space-4)' }}>
+        {setLevel ? (
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--al-space-3)', alignItems: 'center' }}>
+            <div className="seg" role="group" aria-label="Difficulté">
+              {LEVELS.map((l) => (
+                <button key={l.id} type="button" aria-pressed={l.id === level} onClick={() => setLevel(l.id)} title={l.hint}>{l.label}</button>
+              ))}
+            </div>
+            <Typography variant="caption" className="muted">{LEVELS.find((l) => l.id === level)!.hint} · {fmt0(pool.length)} communes</Typography>
+          </div>
+        ) : null}
         <Typography variant="caption">Manche {round} / {ROUNDS} · <strong style={{ color: 'var(--al-accent)' }}>{fmt0(total)} pts</strong></Typography>
         <ol style={{ listStyle: 'none', margin: 0, padding: 0 }}>
           {clues.map((c) => (
@@ -132,12 +165,12 @@ function Game({ communes, votes, quakes, topo }: { communes: CommunesFile; votes
           <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--al-space-2)' }}>
             <div><Button onClick={validate} disabled={!guess}>Valider</Button></div>
             <Typography variant="caption" className="muted">
-              {guess ? 'Tu peux encore déplacer ton repère.' : 'Clique sur la carte. Au clavier : sélectionne la carte, déplace-toi avec les flèches (Maj pour aller plus vite).'}
+              {guess ? 'Tu peux encore déplacer ton point avant de valider.' : 'Clique sur la carte là où tu penses que se trouve la commune. Au clavier : sélectionne la carte, puis déplace le point avec les flèches (Maj pour aller plus vite).'}
             </Typography>
           </div>
         )}
       </div>
-      <div style={{ flex: '2 1 32rem', minWidth: 0 }}>
+      <div className="map-card" style={{ flex: '2 1 32rem', minWidth: 0 }}>
         <SwissMap
           topo={topo}
           layer="cantons"

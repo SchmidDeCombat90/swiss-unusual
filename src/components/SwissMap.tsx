@@ -74,7 +74,7 @@ export function SwissMap({ topo, layer, fill, highlight = [], label, marks = [],
       onKeyDown={onPick ? (e: KeyboardEvent) => keyPick(e, marks, onPick) : undefined}
     >
       <title>{title}</title>
-      <path d={country} fill="var(--al-soft, #f2f2f2)" stroke="none" />
+      <path d={country} fill="#f0f0ed" stroke="none" />
       {shapes.map((s) => (
         <path
           key={s.id}
@@ -92,14 +92,14 @@ export function SwissMap({ topo, layer, fill, highlight = [], label, marks = [],
       <path d={cantonBorders} fill="none" stroke={layer === 'cantons' ? '#fff' : '#9a9a9a'} strokeWidth={layer === 'cantons' ? 1.5 : 0.8} />
       <path d={country} fill="none" stroke="#000" strokeWidth={1.5} />
       {shapes.filter((s) => hl.has(s.id)).map((s) => (
-        <path key={`hl-${s.id}`} d={s.d} fill="none" stroke="var(--al-accent, #eb0000)" strokeWidth={3} />
+        <path key={`hl-${s.id}`} d={s.d} fill="none" stroke="#eb0000" strokeWidth={3} />
       ))}
       {line ? (
         <line x1={proj(line[0])[0]} y1={proj(line[0])[1]} x2={proj(line[1])[0]} y2={proj(line[1])[1]} stroke="#000" strokeWidth={2} strokeDasharray="6 6" />
       ) : null}
       {marks.map((m, i) => {
         const [x, y] = proj(m)
-        if (m.kind === 'answer') return <circle key={i} cx={x} cy={y} r={9} fill="var(--al-accent, #eb0000)" stroke="#fff" strokeWidth={2} />
+        if (m.kind === 'answer') return <circle key={i} cx={x} cy={y} r={9} fill="#eb0000" stroke="#fff" strokeWidth={2} />
         if (m.kind === 'guess') return <circle key={i} cx={x} cy={y} r={9} fill="#fff" stroke="#000" strokeWidth={3} />
         return <circle key={i} cx={x} cy={y} r={6} fill="#000" stroke="#fff" strokeWidth={2} />
       })}

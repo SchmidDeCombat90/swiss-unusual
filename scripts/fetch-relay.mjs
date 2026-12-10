@@ -50,6 +50,17 @@ const baselToilets = await step('Bâle toilettes', odsCount('https://data.bs.ch'
 const baselDogSigns = await step('Bâle panneaux chiens', odsCount('https://data.bs.ch', '100023'), previous.atlas?.baselDogSigns ?? null)
 const stGallenBins = await step('Saint-Gall poubelles', odsCount('https://daten.stadt.sg.ch', 'hundekotbehalter'), previous.atlas?.stGallenBins ?? null)
 
+// --- Points pour les cartes de l'atlas
+const odsPoints = (base, id, extra = () => null) => async () => {
+  const rows = await json(`${base}/api/explore/v2.1/catalog/datasets/${id}/exports/json`)
+  return rows.filter((r) => r.geo_point_2d).map((r) => [Math.round(r.geo_point_2d.lat * 1e5) / 1e5, Math.round(r.geo_point_2d.lon * 1e5) / 1e5, extra(r)])
+}
+const points = {
+  baselToilets: await step('Bâle toilettes (carte)', odsPoints('https://data.bs.ch', '100031', (r) => r.bezeichnung ?? null), previous.atlas?.points?.baselToilets ?? []),
+  baselDogSigns: await step('Bâle panneaux (carte)', odsPoints('https://data.bs.ch', '100023', (r) => (/verbot/i.test(r.hs_beschreibung ?? '') ? 'interdit' : 'laisse')), previous.atlas?.points?.baselDogSigns ?? []),
+  stGallenBins: await step('Saint-Gall poubelles (carte)', odsPoints('https://daten.stadt.sg.ch', 'hundekotbehalter', (r) => r.standort ?? null), previous.atlas?.points?.stGallenBins ?? []),
+}
+
 // --- OpenStreetMap : fondue ou raclette dans toute la Suisse (plusieurs serveurs, car ils saturent souvent)
 const fondueRaclette = await step('Overpass fondue', async () => {
   const q = '[out:json][timeout:60];area["ISO3166-1"="CH"]["admin_level"="2"]->.a;(nwr["cuisine"~"fondue|raclette"](area.a););out count;'
@@ -115,7 +126,7 @@ const out = {
   quake,
   energy,
   avalanche,
-  atlas: { zurichDogs: zurich.dogs, zurichDogsYear: zurich.year, baselToilets, baselDogSigns, stGallenBins, fondueRaclette },
+  atlas: { zurichDogs: zurich.dogs, zurichDogsYear: zurich.year, baselToilets, baselDogSigns, stGallenBins, fondueRaclette, points },
 }
 await mkdir(new URL('../public/data/', import.meta.url), { recursive: true })
 await writeFile(OUT, JSON.stringify(out, null, 2) + '\n')

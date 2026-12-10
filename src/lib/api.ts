@@ -72,6 +72,12 @@ export interface Relay {
     baselDogSigns: number | null
     stGallenBins: number | null
     fondueRaclette: number | null
+    /** [lat, lon, info] */
+    points?: {
+      baselToilets: [number, number, string | null][]
+      baselDogSigns: [number, number, 'interdit' | 'laisse'][]
+      stGallenBins: [number, number, string | null][]
+    }
   }
 }
 

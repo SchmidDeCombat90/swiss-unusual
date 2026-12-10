@@ -1,11 +1,15 @@
 <!doctype html>
-<html lang="fr-CH">
+<html lang="fr-CH" data-al-theme="auto">
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="description" content="La Suisse en données inutiles, mais vraies : noms de chiens, fondue, rivières, séismes et votations." />
     <title>Suisse insolite</title>
+    <script>
+      // Thème choisi lors d'une visite précédente, appliqué avant l'affichage pour éviter un flash
+      try { var t = localStorage.getItem('theme'); if (t) document.documentElement.setAttribute('data-al-theme', t) } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

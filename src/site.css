@@ -44,13 +44,46 @@ body {
   padding: 1px;
 }
 /* Les filets sont portés par chaque tuile : une case vide en fin de grille reste invisible. */
-.tile { outline: 1px solid color-mix(in srgb, currentColor 25%, transparent); background: var(--al-bg); padding: var(--al-space-6); display: flex; flex-direction: column; gap: var(--al-space-2); }
-/* Sur une section noire, Alpina inverse la couleur du texte mais pas le jeton --al-bg : on reprend le fond de la section. */
-[data-surface='ink'] .tile { background: var(--al-ink); }
+.tile { outline: 1px solid color-mix(in srgb, currentColor 25%, transparent); background: transparent; padding: var(--al-space-6); display: flex; flex-direction: column; gap: var(--al-space-2); }
+/* Sur une section inversée, les tuiles restent transparentes : elles prennent le fond de la section, en clair comme en sombre. */
 [data-surface='ink'] .muted { color: color-mix(in srgb, currentColor 75%, transparent); }
+
+/* Listes déroulantes natives, aux couleurs du thème */
+.pick {
+  font: inherit;
+  font-size: var(--al-type-label, 0.875rem);
+  min-height: 2.75rem;
+  padding: 0 var(--al-space-3);
+  border: 1px solid currentColor;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  max-width: 100%;
+}
+.pick option, .pick optgroup { color: #000; background: #fff; }
+
+.theme-btn {
+  display: inline-flex; align-items: center; gap: var(--al-space-2);
+  min-height: 2.75rem; padding: 0 var(--al-space-3);
+  font: inherit; font-size: var(--al-type-label, 0.875rem);
+  color: inherit; background: transparent; border: 1px solid var(--al-line); cursor: pointer;
+}
+.theme-btn:hover { border-color: currentColor; }
+
+/* Les cartes restent sur papier clair, aussi en mode sombre : leurs couleurs portent les données. */
+.map-card { background: #fff; color: #000; padding: var(--al-space-3); }
+.map-legend { display: flex; flex-wrap: wrap; gap: var(--al-space-4); font-size: var(--al-type-caption, 0.75rem); margin-top: var(--al-space-2); }
+.map-legend span { display: inline-flex; align-items: center; gap: 6px; }
+.map-legend i { width: 14px; height: 14px; display: inline-block; }
+
+.seg { display: inline-flex; border: 1px solid currentColor; }
+.seg button { font: inherit; font-size: var(--al-type-label, 0.875rem); min-height: 2.5rem; padding: 0 var(--al-space-4); border: 0; background: transparent; color: inherit; cursor: pointer; }
+.seg button[aria-pressed='true'] { background: var(--al-ink); color: var(--al-bg); }
+.seg button:disabled { opacity: 0.45; cursor: not-allowed; }
 
 .panel { background: var(--al-soft); padding: var(--al-space-6); display: flex; flex-direction: column; gap: var(--al-space-3); }
 .panel.ink { background: var(--al-ink); color: var(--al-bg); }
+.panel.ink .muted { color: color-mix(in srgb, currentColor 75%, transparent); }
 .answer { padding: var(--al-space-8); border: 2px solid var(--al-ink); display: flex; flex-direction: column; gap: var(--al-space-4); }
 .answer.yes { background: var(--al-accent); color: var(--al-on-accent); border-color: var(--al-accent); }
 

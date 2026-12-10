@@ -5,12 +5,12 @@ import { Section, SectionHead, Shown } from '../components/bits'
 
 const rows: [string, string, string][] = [
   ['transport.opendata.ch', 'Départs et retards', 'Direct'],
-  ['api.existenz.ch (OFEV)', 'Température et débit de l\'Aar', 'Direct'],
+  ['api.existenz.ch (OFEV)', 'Température des lacs et rivières', 'Direct'],
   ['open-meteo.com (MétéoSuisse ICON-CH1)', 'Météo', 'Direct'],
   ['coinpaprika.com', 'Bitcoin en CHF', 'Direct'],
   ['sunrise-sunset.org', 'Lever et coucher du soleil', 'Direct'],
   ['data.stadt-zuerich.ch', 'Noms de chiens', 'Chaque nuit'],
-  ['data.bs.ch', 'Toilettes et panneaux pour chiens', 'Chaque nuit'],
+  ['data.bs.ch', 'Toilettes et zones pour chiens (avec carte)', 'Chaque nuit'],
   ['daten.stadt.sg.ch', 'Distributeurs de sacs à crottes', 'Chaque nuit'],
   ['OpenStreetMap (Overpass)', 'Fondue et raclette', 'Chaque nuit'],
   ['Service sismologique suisse (ETH)', 'Séismes', 'Chaque nuit'],
@@ -20,6 +20,7 @@ const rows: [string, string, string][] = [
   ['OFS · résultats des votations', 'Votations par commune depuis 1981', 'Chaque nuit'],
   ['Swissvotes (CC BY 4.0)', 'Votations par canton depuis 1848', 'Chaque nuit'],
   ['api.gbif.org', 'Espèces observées', 'Direct'],
+  ['OFS · STATPOP', 'Population des communes', 'Chaque nuit'],
   ['swiss-maps (Interactive Things, BSD)', 'Contours des communes et cantons 2026', 'Fixe'],
 ]
 

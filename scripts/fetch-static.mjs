@@ -6,7 +6,7 @@
 // - raclette.json        : lieux fondue / raclette d'OpenStreetMap (ODbL)
 // Les fichiers de votation, qui ne changent plus, sont gardés dans .cache/ entre deux builds (actions/cache).
 // Si une source échoue, on reprend la dernière version de .cache/out/.
-import { mkdir, readFile, writeFile, access } from 'node:fs/promises'
+import { mkdir, readFile, writeFile, access, cp } from 'node:fs/promises'
 import { feature } from 'topojson-client'
 import { geoCentroid } from 'd3-geo'
 
@@ -53,6 +53,10 @@ async function step(name, fn) {
         console.warn(`  ↺ ${f} repris du cache`)
       }
     }
+    if (name === 'votes' && (await exists(new URL('vc/', OUT_CACHE)))) {
+      await cp(new URL('vc/', OUT_CACHE), new URL('vc/', DATA), { recursive: true })
+      console.warn('  ↺ vc/ repris du cache')
+    }
   }
 }
 step.files = {
@@ -82,6 +86,35 @@ const geo = new Map(muniFeatures.map((f) => {
 }))
 console.log(`${geo.size} communes dans la géométrie`)
 
+/** Population résidante permanente par commune, dernière année (OFS, STATPOP via PxWeb) */
+async function population() {
+  const u = 'https://www.pxweb.bfs.admin.ch/api/v1/fr/px-x-0102010000_101/px-x-0102010000_101.px'
+  const meta = await (await get(u)).json()
+  const year = meta.variables.find((v) => v.code === 'Jahr').values.at(-1)
+  const geoVar = meta.variables[1]
+  const body = {
+    query: [
+      { code: 'Jahr', selection: { filter: 'item', values: [year] } },
+      { code: geoVar.code, selection: { filter: 'all', values: ['*'] } },
+      { code: 'Bevölkerungstyp', selection: { filter: 'item', values: ['1'] } },
+      { code: 'Staatsangehörigkeit (Kategorie)', selection: { filter: 'item', values: ['-99999'] } },
+      { code: 'Geschlecht', selection: { filter: 'item', values: ['-99999'] } },
+      { code: 'Alter', selection: { filter: 'item', values: ['-99999'] } },
+    ],
+    response: { format: 'json' },
+  }
+  const txt = await (await get(u, { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'application/json' } }, 300000)).text()
+  const j = JSON.parse(txt.replace(/^\uFEFF/, ''))
+  const text = new Map(geoVar.values.map((v, i) => [v, geoVar.valueTexts[i]]))
+  const out = new Map()
+  for (const d of j.data) {
+    const t = text.get(d.key[1]) ?? ''
+    if (t.startsWith('......')) out.set(Number(d.key[1]), Number(d.values[0]))
+  }
+  console.log(`  population ${year} : ${out.size} communes`)
+  return out
+}
+
 // ---------- 02/03 : communes + électricité ----------
 await step('communes', async () => {
   const names = await sparql(`PREFIX schema: <http://schema.org/>
@@ -105,13 +138,14 @@ await step('communes', async () => {
     .map((r) => [Number(r.m.split('/').pop()), Number(r.price)]))
   const now = await prices(y)
   const before = await prices(yPrev)
+  const pop = await population().catch((e) => { console.warn(`  population indisponible : ${e.message}`); return new Map() })
 
   const byId = new Map(names.map((n) => [Number(n.id), n]))
   const list = []
   for (const [id, g] of geo) {
     const n = byId.get(id)
     if (!n) continue
-    list.push({ id, name: n.name, canton: Number(n.canton), ...g, price: round(now.get(id), 2), pricePrev: round(before.get(id), 2) })
+    list.push({ id, name: n.name, canton: Number(n.canton), ...g, pop: pop.get(id) ?? null, price: round(now.get(id), 2), pricePrev: round(before.get(id), 2) })
   }
   const sorted = list.map((c) => c.price).filter((p) => p != null).sort((a, b) => a - b)
   const median = sorted[Math.floor(sorted.length / 2)]
@@ -124,6 +158,7 @@ await step('communes', async () => {
 
 // ---------- 02/03 : votations par commune depuis 1981 ----------
 let ofsSummaries = []
+const ofsIndex = [] // { d, ch, i } : votations OFS et numéro de leur fichier public/data/vc/<i>.json
 await step('votes', async () => {
   const pkg = await (await get('https://ckan.opendata.swiss/api/3/action/package_show?id=echtzeitdaten-am-abstimmungstag-zu-eidgenoessischen-abstimmungsvorlagen')).json()
   const files = pkg.result.resources
@@ -169,10 +204,16 @@ await step('votes', async () => {
 
   const votes = []
   const per = new Map() // id → stats
+  await mkdir(new URL('vc/', DATA), { recursive: true })
   for (const s of summaries) for (const v of s.vorlagen) {
     if (v.ch == null) continue
     const i = votes.length
     votes.push({ d: s.date, t: v.title, ch: v.ch })
+    ofsIndex.push({ d: s.date, ch: v.ch, i })
+    const kept = Object.fromEntries(Object.entries(v.communes).filter(([id]) => geo.has(Number(id))))
+    await writeFile(new URL(`vc/${i}.json`, DATA), JSON.stringify(kept))
+    await mkdir(new URL('vc/', OUT_CACHE), { recursive: true })
+    await writeFile(new URL(`vc/${i}.json`, OUT_CACHE), JSON.stringify(kept))
     for (const [idStr, p] of Object.entries(v.communes)) {
       const id = Number(idStr)
       if (!geo.has(id)) continue
@@ -232,6 +273,8 @@ await step('swissvotes', async () => {
   // Swissvotes remplit les résultats cantonaux avec du retard : on complète avec l'OFS (même date, même % national)
   let filled = 0
   for (const v of votes) {
+    const o = ofsIndex.find((x) => x.d === v.d && Math.abs(x.ch - v.ch) < 0.2)
+    if (o) v.o = o.i
     if (v.c.some((p) => p != null)) continue
     const s = ofsSummaries.find((x) => x.date === v.d)
     const match = s?.vorlagen.find((o) => o.ch != null && Math.abs(o.ch - v.ch) < 0.2)
@@ -261,7 +304,7 @@ await step('quakes', async () => {
 // ---------- 02 : fondue et raclette dans OpenStreetMap ----------
 await step('raclette', async () => {
   const q = `[out:json][timeout:120];area["ISO3166-1"="CH"]["admin_level"="2"]->.a;
-    (nwr["cuisine"~"fondue|raclette"](area.a);nwr["amenity"="restaurant"]["name"~"[Ff]ondue|[Rr]aclette|[Cc]aquelon"](area.a););out center tags;`
+    (nwr["cuisine"~"fondue|raclette|swiss"](area.a);nwr["amenity"~"restaurant|bar|pub"]["name"~"[Ff]ondue|[Rr]aclette|[Cc]aquelon|[Cc]arnotzet|[Cc]hâlet|[Cc]halet"](area.a););out center tags;`
   const mirrors = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass-api.de/api/interpreter']
   let j, last
   for (const m of mirrors) {
@@ -279,7 +322,8 @@ await step('raclette', async () => {
     const key = `${e.tags.name}|${lat.toFixed(3)}|${lon.toFixed(3)}`
     if (seen.has(key)) continue
     seen.add(key)
-    list.push({ name: e.tags.name, lat: round(lat, 5), lon: round(lon, 5), town: e.tags['addr:city'] ?? null })
+    const fondue = /fondue|raclette/.test(e.tags.cuisine ?? '') || /fondue|raclette|caquelon|carnotzet/i.test(e.tags.name)
+    list.push({ name: e.tags.name, lat: round(lat, 5), lon: round(lon, 5), town: e.tags['addr:city'] ?? null, kind: fondue ? 'fondue' : 'swiss' })
   }
   await output('raclette.json', list)
 })

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Button, Field, GridItem, Input, Typography } from 'alpina-ui'
 import { fmt0, fmt1 } from '../lib/api'
-import { CANTON_ABBR, CANTON_NAME, dateFr, loadSwissVotes, loadTopo, type ChTopo, type SwissVote } from '../lib/data'
+import { CANTON_ABBR, CANTON_NAME, dateFr, loadCommunes, loadSwissVotes, loadTopo, loadVoteCommunes, type ChTopo, type SwissVote } from '../lib/data'
 import { useLoad } from '../lib/useLoad'
 import { Section, SectionHead, Shown } from '../components/bits'
 import { SwissMap } from '../components/SwissMap'
@@ -34,6 +34,7 @@ function color(p: number | null): string {
 }
 
 const all = () => Promise.all([loadSwissVotes(), loadTopo()])
+const communeNames = () => loadCommunes().then((f) => new Map(f.communes.map((c) => [c.id, c.name])))
 
 export function Votes() {
   const data = useLoad(all)
@@ -50,9 +51,15 @@ export function Votes() {
 function Explorer({ votes, topo }: { votes: SwissVote[]; topo: ChTopo }) {
   const [i, setI] = useState(votes.length - 1)
   const [hover, setHover] = useState<number | null>(null)
+  const [mode, setMode] = useState<'cantons' | 'communes'>('cantons')
+  const names = useLoad(communeNames)
   const [search, setSearch] = useState('')
   const v = votes[i]
   const g = gap(v)
+  const byCommune = mode === 'communes' && v.o != null
+  const vc = useLoad(() => (v.o != null ? loadVoteCommunes(v.o) : Promise.resolve({} as Record<string, number>)), undefined, [v.o])
+  const vcData = vc.status === 'ok' ? vc.data : null
+  const nameOf = (id: number) => (names.status === 'ok' ? names.data.get(id) : undefined) ?? `Commune ${id}`
 
   const biggest = useMemo(
     () => votes.map((x, idx) => ({ idx, g: gap(x) })).filter((x): x is { idx: number; g: number } => x.g != null)
@@ -65,23 +72,45 @@ function Explorer({ votes, topo }: { votes: SwissVote[]; topo: ChTopo }) {
     return votes.map((x, idx) => ({ x, idx })).filter(({ x }) => x.t.toLowerCase().includes(s)).slice(-8).reverse()
   }, [search, votes])
 
-  const hv = hover != null ? v.c[hover - 1] : null
+  const hv = hover != null && hover <= 26 ? v.c[hover - 1] : null
   const sortedCantons = v.c.map((p, k) => ({ id: k + 1, p })).filter((x) => x.p != null).sort((a, b) => b.p! - a.p!)
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--al-space-8)' }}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--al-space-8)' }}>
         <div style={{ flex: '2 1 32rem', minWidth: 0, position: 'relative' }}>
-          <SwissMap topo={topo} layer="cantons" fill={(id) => color(v.c[id - 1])}
-            label={(id) => `${CANTON_NAME[id - 1]} : ${v.c[id - 1] != null ? `${fmt1(v.c[id - 1]!)} % de oui` : 'pas de résultat'}`}
-            onHover={setHover} highlight={hover ? [hover] : []}
-            title={`Carte des cantons, votation du ${dateFr(v.d)} : ${v.t}`} />
-          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--al-space-4)', fontSize: 'var(--al-type-caption)', marginTop: 'var(--al-space-2)' }} aria-hidden="true">
-            <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 14, height: 14, background: color(80) }} />oui net</span>
-            <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 14, height: 14, background: color(55) }} />oui de justesse</span>
-            <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 14, height: 14, background: color(45) }} />non de justesse</span>
-            <span style={{ display: 'flex', alignItems: 'center', gap: 6 }}><span style={{ width: 14, height: 14, background: color(20) }} />non net</span>
-            {hover ? <strong>{CANTON_NAME[hover - 1]} : {hv != null ? `${fmt1(hv)} % de oui` : '—'}</strong> : null}
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--al-space-3)', alignItems: 'center', marginBottom: 'var(--al-space-3)' }}>
+            <div className="seg" role="group" aria-label="Niveau de la carte">
+              <button type="button" aria-pressed={!byCommune} onClick={() => { setMode('cantons'); setHover(null) }}>Cantons</button>
+              <button type="button" aria-pressed={byCommune} disabled={v.o == null} onClick={() => { setMode('communes'); setHover(null) }}>Communes</button>
+            </div>
+            {v.o == null ? <Typography variant="caption" className="muted">Résultats par commune disponibles depuis 1981.</Typography> : null}
+          </div>
+          <div className="map-card">
+            {byCommune ? (
+              <SwissMap topo={topo} layer="municipalities" fill={(id) => color(vcData ? vcData[id] ?? null : null)}
+                label={(id) => `${nameOf(id)} : ${vcData?.[id] != null ? `${fmt1(vcData[id])} % de oui` : 'pas de résultat'}`}
+                onHover={setHover}
+                title={`Carte des communes, votation du ${dateFr(v.d)} : ${v.t}`} />
+            ) : (
+              <SwissMap topo={topo} layer="cantons" fill={(id) => color(v.c[id - 1])}
+                label={(id) => `${CANTON_NAME[id - 1]} : ${v.c[id - 1] != null ? `${fmt1(v.c[id - 1]!)} % de oui` : 'pas de résultat'}`}
+                onHover={setHover} highlight={hover ? [hover] : []}
+                title={`Carte des cantons, votation du ${dateFr(v.d)} : ${v.t}`} />
+            )}
+            <div className="map-legend" aria-hidden="true">
+              <span><i style={{ background: color(80) }} />oui net</span>
+              <span><i style={{ background: color(55) }} />oui de justesse</span>
+              <span><i style={{ background: color(45) }} />non de justesse</span>
+              <span><i style={{ background: color(20) }} />non net</span>
+              {hover ? (
+                <strong>
+                  {byCommune
+                    ? `${nameOf(hover)} : ${vcData?.[hover] != null ? `${fmt1(vcData[hover])} % de oui` : '—'}`
+                    : `${CANTON_NAME[hover - 1]} : ${hv != null ? `${fmt1(hv)} % de oui` : '—'}`}
+                </strong>
+              ) : null}
+            </div>
           </div>
         </div>
         <div style={{ flex: '1 1 18rem', display: 'flex', flexDirection: 'column', gap: 'var(--al-space-4)' }}>

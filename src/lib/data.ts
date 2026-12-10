@@ -7,6 +7,7 @@ export interface Commune {
   canton: number
   lat: number
   lon: number
+  pop: number | null
   price: number | null
   pricePrev: number | null
   rank: number | null
@@ -17,10 +18,11 @@ export interface VoteRef { d: string; t: string; ch: number }
 export interface CommuneVotes { n: number; agree: number; closest: [number, number]; max: [number, number]; min: [number, number] }
 export interface VotesFile { from: string; to: string; votes: VoteRef[]; communes: Record<string, CommuneVotes> }
 
-export interface SwissVote { n: string; d: string; t: string; ch: number; ok: boolean; c: (number | null)[] }
+/** o : numéro du fichier de résultats par commune (data/vc/<o>.json), pour les votations depuis 1981 */
+export interface SwissVote { n: string; d: string; t: string; ch: number; ok: boolean; c: (number | null)[]; o?: number }
 /** [date ISO, lat, lon, magnitude, lieu] */
 export type Quake = [string, number, number, number, string]
-export interface Raclette { name: string; lat: number; lon: number; town: string | null }
+export interface Raclette { name: string; lat: number; lon: number; town: string | null; kind?: 'fondue' | 'swiss' }
 
 export type ChTopo = Topology<{
   country: GeometryCollection
@@ -49,6 +51,8 @@ export const loadSwissVotes = () => load<SwissVote[]>('swissvotes.json')
 export const loadQuakes = () => load<Quake[]>('quakes.json')
 export const loadRaclette = () => load<Raclette[]>('raclette.json').catch(() => [] as Raclette[])
 export const loadTopo = () => load<ChTopo>('ch.topo.json')
+/** Résultats d'une votation par commune (id OFS → % de oui) */
+export const loadVoteCommunes = (i: number) => load<Record<string, number>>(`vc/${i}.json`)
 
 /** Distance en km entre deux points (formule de haversine) */
 export function km(lat1: number, lon1: number, lat2: number, lon2: number): number {
