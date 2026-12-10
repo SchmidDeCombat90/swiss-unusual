@@ -1,4 +1,4 @@
-# Suisse insolite
+# Suisse insolite - site test avec Claude
 
 La Suisse en données inutiles, mais vraies : noms de chiens, fondue, rivières, séismes et votations.
 Site React construit avec [Alpina UI](https://alpinaui.com/) et des données ouvertes suisses.
