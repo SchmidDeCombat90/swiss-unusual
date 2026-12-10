@@ -41,10 +41,10 @@ body {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
   gap: 1px;
-  background: color-mix(in srgb, currentColor 25%, transparent);
-  border: 1px solid color-mix(in srgb, currentColor 25%, transparent);
+  padding: 1px;
 }
-.tile { background: var(--al-bg); padding: var(--al-space-6); display: flex; flex-direction: column; gap: var(--al-space-2); }
+/* Les filets sont portés par chaque tuile : une case vide en fin de grille reste invisible. */
+.tile { outline: 1px solid color-mix(in srgb, currentColor 25%, transparent); background: var(--al-bg); padding: var(--al-space-6); display: flex; flex-direction: column; gap: var(--al-space-2); }
 /* Sur une section noire, Alpina inverse la couleur du texte mais pas le jeton --al-bg : on reprend le fond de la section. */
 [data-surface='ink'] .tile { background: var(--al-ink); }
 [data-surface='ink'] .muted { color: color-mix(in srgb, currentColor 75%, transparent); }
