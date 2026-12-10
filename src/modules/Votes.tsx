@@ -49,7 +49,14 @@ export function Votes() {
 }
 
 function Explorer({ votes, topo }: { votes: SwissVote[]; topo: ChTopo }) {
-  const [i, setI] = useState(votes.length - 1)
+  // Au chargement : une votation marquante au hasard (gros Röstigraben, record, ou l'une des plus récentes)
+  const [i, setI] = useState(() => {
+    const gaps = votes.map((x, idx) => ({ idx, g: Math.abs(gap(x) ?? 0) })).sort((a, b) => b.g - a.g).slice(0, 40).map((x) => x.idx)
+    const recent = votes.slice(-12).map((_, k) => votes.length - 12 + k)
+    const extremes = votes.map((x, idx) => ({ idx, ch: x.ch })).sort((a, b) => a.ch - b.ch)
+    const pool = [...gaps, ...recent, ...extremes.slice(0, 10).map((x) => x.idx), ...extremes.slice(-10).map((x) => x.idx)]
+    return pool[Math.floor(Math.random() * pool.length)]
+  })
   const [hover, setHover] = useState<number | null>(null)
   const [mode, setMode] = useState<'cantons' | 'communes'>('cantons')
   const names = useLoad(communeNames)

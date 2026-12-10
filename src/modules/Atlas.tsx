@@ -1,4 +1,6 @@
+import { useState, type ReactNode } from 'react'
 import { GridItem, Typography } from 'alpina-ui'
+import { shuffle } from '../lib/facts'
 import type { Relay } from '../lib/api'
 import { loadTopo } from '../lib/data'
 import type { Load } from '../lib/useLoad'
@@ -14,6 +16,8 @@ const BLUE = '#1f5fbf'
 
 export function Atlas({ relay }: { relay: Load<Relay> }) {
   const topo = useLoad(loadTopo)
+  // Ordre des cartes différent à chaque visite
+  const [order] = useState(() => shuffle([0, 1, 2, 3, 4]))
   return (
     <Section id="atlas">
       <SectionHead num="01" title="Atlas de la Suisse absurde" aside="Une carte, un chiffre" />
@@ -25,9 +29,8 @@ export function Atlas({ relay }: { relay: Load<Relay> }) {
             const pts = r.atlas.points
             const t = topo.status === 'ok' ? topo.data : null
             const signsBan = pts?.baselDogSigns.filter((p) => p[2] === 'interdit').length ?? 0
-            return (
-              <div className="cards">
-                <article className="panel">
+            const cards: ReactNode[] = [
+                <article key="dogs" className="panel">
                   <Typography as="h3" variant="caption">Noms de chiens · Zurich {r.atlas.zurichDogsYear}</Typography>
                   <ol style={{ listStyle: 'none', margin: 0, padding: 0, display: 'flex', flexDirection: 'column', gap: 'var(--al-space-2)' }}>
                     {top.map((d, i) => (
@@ -38,9 +41,9 @@ export function Atlas({ relay }: { relay: Load<Relay> }) {
                       </li>
                     ))}
                   </ol>
-                </article>
+                </article>,
 
-                <article className="panel">
+                <article key="wc" className="panel">
                   <Typography as="h3" variant="caption">Toilettes publiques · Bâle-Ville</Typography>
                   <p className="big">{r.atlas.baselToilets ?? '—'}</p>
                   {t && pts?.baselToilets.length ? (
@@ -50,9 +53,9 @@ export function Atlas({ relay }: { relay: Load<Relay> }) {
                     </div>
                   ) : null}
                   <Typography variant="caption" className="muted">Survole un point pour l'adresse.</Typography>
-                </article>
+                </article>,
 
-                <article className="panel">
+                <article key="ban" className="panel">
                   <Typography as="h3" variant="caption">Chiens pas bienvenus · Bâle-Ville</Typography>
                   <p className="big">{r.atlas.baselDogSigns ?? '—'}</p>
                   {t && pts?.baselDogSigns.length ? (
@@ -65,9 +68,9 @@ export function Atlas({ relay }: { relay: Load<Relay> }) {
                       </div>
                     </div>
                   ) : null}
-                </article>
+                </article>,
 
-                <article className="panel">
+                <article key="sg" className="panel">
                   <Typography as="h3" variant="caption">Distributeurs de sacs à crottes · Saint-Gall</Typography>
                   <p className="big">{r.atlas.stGallenBins ?? '—'}</p>
                   {t && pts?.stGallenBins.length ? (
@@ -76,15 +79,15 @@ export function Atlas({ relay }: { relay: Load<Relay> }) {
                         points={pts.stGallenBins.map(([lat, lon, label]) => ({ lat, lon, color: INK, label }))} />
                     </div>
                   ) : null}
-                </article>
+                </article>,
 
-                <article className="panel">
+                <article key="enfer" className="panel">
                   <Typography as="h3" variant="caption">Lieux-dits improbables</Typography>
                   <p className="big" style={{ fontSize: '2.25rem' }}>Enfer</p>
                   <Typography>à Confignon (GE). La liste complète des Enfer, Misère et Paradis de Suisse arrive bientôt.</Typography>
-                </article>
-              </div>
-            )
+                </article>,
+              ]
+              return <div className="cards">{order.map((i) => cards[i])}</div>
           }}
         </Shown>
       </GridItem>

@@ -27,8 +27,13 @@ export function Commune() {
 function Fiche({ communes, votes, quakes, raclettes, topo }: { communes: CommunesFile; votes: VotesFile; quakes: Quake[]; raclettes: Raclette[]; topo: ChTopo | null }) {
   const byName = useMemo(() => new Map(communes.communes.map((c) => [c.name.toLowerCase(), c])), [communes])
   const find = (name: string) => byName.get(name.trim().toLowerCase()) ?? byName.get(name.trim().toLowerCase().replace(/^berne$/, 'bern'))
-  // Commune demandée dans l'adresse (?commune=Gland), sinon Berne
-  const [current, setCurrent] = useState<C | null>(() => find(new URLSearchParams(location.search).get('commune') ?? '') ?? find('Bern') ?? communes.communes[0])
+  // Commune demandée dans l'adresse (?commune=Gland), sinon une ville de plus de 10 000 habitants au hasard
+  const [current, setCurrent] = useState<C | null>(() => {
+    const asked = find(new URLSearchParams(location.search).get('commune') ?? '')
+    if (asked) return asked
+    const towns = communes.communes.filter((c) => (c.pop ?? 0) >= 10000)
+    return towns.length ? towns[Math.floor(Math.random() * towns.length)] : find('Bern') ?? communes.communes[0]
+  })
   const [query, setQuery] = useState(current?.name ?? '')
   const [error, setError] = useState<string | undefined>()
   const [copied, setCopied] = useState(false)

@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Grid, GridItem } from 'alpina-ui'
 import { relay as loadRelay, weatherNow } from './lib/api'
-import { cityById, remember, waters } from './lib/places'
+import { CITIES, cityById, remember, waters } from './lib/places'
 import { useLoad } from './lib/useLoad'
 import { Hero } from './modules/Hero'
 import { Atlas } from './modules/Atlas'
@@ -17,7 +17,8 @@ const MIN = 60_000
 
 export default function App() {
   const relay = useLoad(loadRelay)
-  const [cityId, setCityId] = useState(() => remember('city') ?? 'bern')
+  // Ville mémorisée si l'utilisateur en a choisi une, sinon une ville au hasard à chaque visite
+  const [cityId, setCityId] = useState(() => remember('city') ?? CITIES[Math.floor(Math.random() * CITIES.length)].id)
   const city = cityById(cityId)
   const setCity = (id: string) => { setCityId(id); remember('city', id) }
   const water = useLoad(waters, 10 * MIN)
