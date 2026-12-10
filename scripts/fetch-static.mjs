@@ -241,7 +241,7 @@ await step('swissvotes', async () => {
     }
   }
   console.log(`  ${filled} votations complétées avec les résultats cantonaux de l'OFS`)
-    .sort((a, b) => a.d.localeCompare(b.d) || a.n.localeCompare(b.n, undefined, { numeric: true }))
+  votes.sort((a, b) => a.d.localeCompare(b.d) || a.n.localeCompare(b.n, undefined, { numeric: true }))
   await output('swissvotes.json', votes)
 })
 
