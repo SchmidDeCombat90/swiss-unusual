@@ -34,7 +34,7 @@ function load<T>(file: string): Promise<T> {
   if (!cache.has(file)) {
     cache.set(
       file,
-      fetch(`${import.meta.env.BASE_URL}data/${file}`).then((r) => {
+      fetch(`${import.meta.env.BASE_URL}data/${file}?v=${__BUILD__}`).then((r) => {
         if (!r.ok) throw new Error(`HTTP ${r.status} ${file}`)
         return r.json()
       }),

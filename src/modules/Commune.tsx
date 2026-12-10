@@ -26,7 +26,7 @@ export function Commune() {
 
 function Fiche({ communes, votes, quakes, raclettes, topo }: { communes: CommunesFile; votes: VotesFile; quakes: Quake[]; raclettes: Raclette[]; topo: ChTopo | null }) {
   const byName = useMemo(() => new Map(communes.communes.map((c) => [c.name.toLowerCase(), c])), [communes])
-  const [query, setQuery] = useState('Berne')
+  const [query, setQuery] = useState('Bern')
   const [current, setCurrent] = useState<C | null>(() => byName.get('bern') ?? communes.communes[0])
   const [error, setError] = useState<string | undefined>()
 

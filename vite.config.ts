@@ -5,4 +5,6 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   base: process.env.BASE_PATH ?? '/swiss-unusual/',
   plugins: [react()],
+  // identifiant de build, ajouté aux URL des données pour que le cache du navigateur suive chaque déploiement
+  define: { __BUILD__: JSON.stringify(Date.now().toString(36)) },
 })

@@ -76,7 +76,7 @@ export interface Relay {
 }
 
 export async function relay(): Promise<Relay> {
-  return getJSON<Relay>(`${import.meta.env.BASE_URL}data/relay.json`)
+  return getJSON<Relay>(`${import.meta.env.BASE_URL}data/relay.json?v=${__BUILD__}`)
 }
 
 // ---------- mise en forme ----------
