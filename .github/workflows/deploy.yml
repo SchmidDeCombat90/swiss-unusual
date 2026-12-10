@@ -26,6 +26,14 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
+      - name: Restaurer le cache des votations
+        uses: actions/cache@v4
+        with:
+          path: .cache
+          key: data-v1-${{ github.run_id }}
+          restore-keys: data-v1-
+      - name: Préparer les données lourdes (communes, votations, séismes, raclette)
+        run: node scripts/fetch-static.mjs
       - name: Récupérer les données relayées
         run: node scripts/fetch-relay.mjs
       - run: npm run build

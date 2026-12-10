@@ -22,3 +22,11 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# données générées au build
+.cache/
+public/data/communes.json
+public/data/votes-communes.json
+public/data/swissvotes.json
+public/data/quakes.json
+public/data/raclette.json
