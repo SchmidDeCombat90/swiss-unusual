@@ -123,6 +123,7 @@ await step('communes', async () => {
 })
 
 // ---------- 02/03 : votations par commune depuis 1981 ----------
+let ofsSummaries = []
 await step('votes', async () => {
   const pkg = await (await get('https://ckan.opendata.swiss/api/3/action/package_show?id=echtzeitdaten-am-abstimmungstag-zu-eidgenoessischen-abstimmungsvorlagen')).json()
   const files = pkg.result.resources
@@ -140,7 +141,7 @@ await step('votes', async () => {
   async function worker() {
     while (queue.length) {
       const f = queue.shift()
-      const cached = new URL(`${f.date}.json`, VOTES_CACHE)
+      const cached = new URL(`${f.date}.v2.json`, VOTES_CACHE)
       if (f.date < recent && (await exists(cached))) {
         summaries.push(JSON.parse(await readFile(cached, 'utf8')))
         continue
@@ -149,11 +150,13 @@ await step('votes', async () => {
       const vorlagen = j.schweiz.vorlagen.map((v) => {
         const title = (v.vorlagenTitel.find((t) => t.langKey === 'fr') ?? v.vorlagenTitel[0]).text
         const communes = {}
+        const cantons = {}
+        for (const k of v.kantone ?? []) if (k.resultat?.jaStimmenInProzent != null) cantons[k.geoLevelnummer] = round(k.resultat.jaStimmenInProzent, 1)
         for (const k of v.kantone ?? []) for (const g of k.gemeinden ?? []) {
           const p = g.resultat?.jaStimmenInProzent
           if (p != null) communes[g.geoLevelnummer] = round(p, 1)
         }
-        return { title, ch: round(v.resultat?.jaStimmenInProzent, 2), communes }
+        return { title, ch: round(v.resultat?.jaStimmenInProzent, 2), cantons, communes }
       })
       const s = { date: f.date, vorlagen }
       await writeFile(cached, JSON.stringify(s))
@@ -162,6 +165,7 @@ await step('votes', async () => {
   }
   await Promise.all([worker(), worker(), worker(), worker()])
   summaries.sort((a, b) => a.date.localeCompare(b.date))
+  ofsSummaries = summaries
 
   const votes = []
   const per = new Map() // id → stats
@@ -225,6 +229,18 @@ await step('swissvotes', async () => {
       return { n: r[iN], d: `${yy}-${mm}-${dd}`, t: r[iT], ch: num(r[iCh]), ok: r[iA] === '1', c: iC.map((i) => num(r[i])) }
     })
     .filter((v) => v.ch != null && v.d <= new Date().toISOString().slice(0, 10))
+  // Swissvotes remplit les résultats cantonaux avec du retard : on complète avec l'OFS (même date, même % national)
+  let filled = 0
+  for (const v of votes) {
+    if (v.c.some((p) => p != null)) continue
+    const s = ofsSummaries.find((x) => x.date === v.d)
+    const match = s?.vorlagen.find((o) => o.ch != null && Math.abs(o.ch - v.ch) < 0.2)
+    if (match?.cantons) {
+      v.c = CANTONS.map((_, i) => match.cantons[i + 1] ?? null)
+      filled++
+    }
+  }
+  console.log(`  ${filled} votations complétées avec les résultats cantonaux de l'OFS`)
     .sort((a, b) => a.d.localeCompare(b.d) || a.n.localeCompare(b.n, undefined, { numeric: true }))
   await output('swissvotes.json', votes)
 })

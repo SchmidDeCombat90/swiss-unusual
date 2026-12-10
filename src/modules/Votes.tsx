@@ -39,7 +39,7 @@ export function Votes() {
   const data = useLoad(all)
   return (
     <Section id="votes">
-      <SectionHead num="06" title="Le Röstigraben, votation par votation" aside="Depuis 1848 · Swissvotes" />
+      <SectionHead num="06" title="Le Röstigraben, votation par votation" aside="Swissvotes et OFS" />
       <GridItem small={4} medium={8} large={12}>
         <Shown load={data}>{([v, t]) => <Explorer votes={v.filter((x) => x.c.some((p) => p != null))} topo={t} />}</Shown>
       </GridItem>
