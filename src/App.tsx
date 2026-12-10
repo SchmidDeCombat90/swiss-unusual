@@ -60,7 +60,7 @@ export default function App() {
         <Commune />
         <Quiz />
         <Live relay={relay} city={city} setCity={setCity} water={water} weather={weather} />
-        <Bain city={city} setCity={setCity} water={water} weather={weather} />
+        <Bain city={city} setCity={setCity} water={water} weather={weather} relay={relay} />
         <Votes />
         <Sources relay={relay} />
       </main>

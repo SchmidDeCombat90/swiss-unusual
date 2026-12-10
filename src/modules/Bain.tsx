@@ -1,8 +1,7 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { GridItem, Typography } from 'alpina-ui'
-import { fmt0, fmt1, weatherLabel, weatherNow } from '../lib/api'
-import { km } from '../lib/data'
-import { nearestWater, remember, type City, type Water } from '../lib/places'
+import { fmt1, weatherLabel, weatherNow, type Relay } from '../lib/api'
+import { SPOTS, remember, type City, type Spot, type Water } from '../lib/places'
 import type { Load } from '../lib/useLoad'
 import { Section, SectionHead, Shown } from '../components/bits'
 import { CityPicker } from '../components/CityPicker'
@@ -11,11 +10,12 @@ import { CityPicker } from '../components/CityPicker'
 const BAIN_MIN = 18 // °C d'eau pour dire oui
 const FONDUE_MAX = 10 // °C d'air en dessous duquel c'est un temps à fondue
 
-export function Bain({ city, setCity, water, weather }: {
+export function Bain({ city, setCity, water, weather, relay }: {
   city: City
   setCity: (id: string) => void
   water: Load<Water[]>
   weather: Load<Awaited<ReturnType<typeof weatherNow>>>
+  relay: Load<Relay>
 }) {
   return (
     <Section id="bain">
@@ -24,7 +24,7 @@ export function Bain({ city, setCity, water, weather }: {
         <CityPicker city={city} setCity={setCity} id="city-bain" />
       </GridItem>
       <GridItem small={4} medium={4} large={6}>
-        <Shown load={water}>{(list) => <Swim list={list} city={city} />}</Shown>
+        <Swim city={city} water={water} relay={relay} />
       </GridItem>
       <GridItem small={4} medium={4} large={6}>
         <Shown load={weather}>
@@ -47,28 +47,45 @@ export function Bain({ city, setCity, water, weather }: {
   )
 }
 
-function Swim({ list, city }: { list: Water[]; city: City }) {
-  const [chosen, setChosen] = useState<string | null>(() => remember('water'))
-  const auto = useMemo(() => nearestWater(list, city.lat, city.lon, true), [list, city])
-  const w = list.find((x) => x.id === chosen) ?? auto
-  const lakes = list.filter((x) => x.type === 'lake')
-  const rivers = list.filter((x) => x.type === 'river')
-  if (!w) return <Typography>Aucune mesure disponible.</Typography>
-  const yes = w.temp >= BAIN_MIN
-  const pick = (id: string) => { setChosen(id || null); remember('water', id) }
+/** Température du plan d'eau : mesure OFEV en direct pour les rivières, modèle Alplakes au plus près de maintenant pour les lacs. */
+function temperature(spot: Spot, water: Load<Water[]>, relay: Load<Relay>): { t: number | null; how: string } | 'loading' {
+  if (spot.src === 'ofev') {
+    if (water.status === 'loading') return 'loading'
+    const w = water.status === 'ok' ? water.data.find((x) => x.id === spot.station) : undefined
+    return { t: w?.temp ?? null, how: 'mesure OFEV en direct' }
+  }
+  if (relay.status === 'loading') return 'loading'
+  const series = relay.status === 'ok' ? relay.data.lakes?.[spot.key] : null
+  if (!series?.length) return { t: null, how: 'modèle Alplakes' }
+  const now = Date.now() / 1000
+  const best = series.reduce((a, b) => (Math.abs(b[0] - now) < Math.abs(a[0] - now) ? b : a))
+  // au-delà de la fin de la prévision, on n'affiche rien plutôt qu'une valeur périmée
+  return Math.abs(best[0] - now) > 6 * 3600 ? { t: null, how: 'modèle Alplakes' } : { t: best[1], how: 'surface, modèle Alplakes (Eawag)' }
+}
+
+function Swim({ city, water, relay }: { city: City; water: Load<Water[]>; relay: Load<Relay> }) {
+  const [chosen, setChosen] = useState<string | null>(() => remember('spot'))
+  const spot = SPOTS.find((s) => s.key === chosen) ?? SPOTS.find((s) => s.canton === city.canton) ?? SPOTS[1]
+  const pick = (key: string) => { setChosen(key || null); remember('spot', key) }
+  const r = temperature(spot, water, relay)
+  const t = r === 'loading' ? null : r.t
+  const yes = t != null && t >= BAIN_MIN
+
   return (
     <div className={yes ? 'answer yes' : 'answer'}>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--al-space-2)', alignItems: 'center' }}>
         <label htmlFor="water-pick"><Typography as="span" variant="label">Peut-on se baigner dans</Typography></label>
-        <select id="water-pick" className="pick" value={chosen && list.some((x) => x.id === chosen) ? chosen : ''} onChange={(e) => pick(e.target.value)}>
-          <option value="">le plus proche de {city.name} ({auto?.body})</option>
-          <optgroup label="Lacs">{lakes.map((x) => <option key={x.id} value={x.id}>{x.body} · {x.station}</option>)}</optgroup>
-          <optgroup label="Rivières">{rivers.map((x) => <option key={x.id} value={x.id}>{x.body} · {x.station}</option>)}</optgroup>
+        <select id="water-pick" className="pick" value={chosen && SPOTS.some((s) => s.key === chosen) ? chosen : ''} onChange={(e) => pick(e.target.value)}>
+          <option value="">le plan d'eau du canton de {city.name}</option>
+          {SPOTS.map((s) => <option key={s.key} value={s.key}>{s.canton} · {s.name} ({s.place})</option>)}
         </select>
       </div>
-      <p className="huge">{yes ? 'OUI' : 'NON'}</p>
+      <p className="huge">{r === 'loading' ? '…' : t == null ? '?' : yes ? 'OUI' : 'NON'}</p>
       <Typography>
-        {w.body} à {w.station} ({fmt0(km(city.lat, city.lon, w.lat, w.lon))} km) : eau à {fmt1(w.temp)} °C. {yes ? 'Vas-y.' : w.temp >= 15 ? 'Pour les courageux.' : 'Reviens en juillet.'}
+        <strong>{spot.name}</strong>, {spot.place} :{' '}
+        {r === 'loading' ? 'chargement…' : t == null ? 'pas de température disponible pour le moment.' : (
+          <>eau à {fmt1(t)} °C ({r.how}). {yes ? 'Vas-y.' : t >= 15 ? 'Pour les courageux.' : 'Reviens en juillet.'}</>
+        )}
       </Typography>
     </div>
   )

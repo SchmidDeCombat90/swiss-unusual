@@ -65,6 +65,8 @@ export interface Relay {
   quake: { time: string; place: string; magnitude: number } | null
   energy: { time: string; renewableShare: number | null; nuclearShare: number | null } | null
   avalanche: { maxLevel: number | null; validFrom: string | null } | null
+  /** température de surface des lacs (Alplakes) : clé du plan d'eau → [[epoch s, °C], ...] */
+  lakes?: Record<string, [number, number][] | null>
   atlas: {
     zurichDogs: { name: string; count: number }[]
     zurichDogsYear: string

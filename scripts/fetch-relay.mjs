@@ -2,6 +2,7 @@
 // Lancé par GitHub Actions avant chaque build (voir .github/workflows/deploy.yml).
 // Chaque source est indépendante : si l'une échoue, on garde sa dernière valeur connue.
 import { readFile, writeFile, mkdir } from 'node:fs/promises'
+import spots from '../src/data/spots.json' with { type: 'json' }
 
 const OUT = new URL('../public/data/relay.json', import.meta.url)
 const UA = { 'User-Agent': 'swiss-unusual (github.com/SchmidDeCombat90/swiss-unusual)' }
@@ -132,11 +133,41 @@ const avalanche = await step('SLF', async () => {
   return { maxLevel: max, validFrom }
 }, previous.avalanche ?? null)
 
+// --- Lacs : température de surface simulée par Alplakes (Eawag), de -6 h à +72 h
+const stamp = (d) => d.toISOString().slice(0, 16).replace(/[-:T]/g, '')
+const lakes = {}
+const lakeCache = new Map()
+for (const s of spots.filter((x) => x.src.startsWith('alplakes'))) {
+  const id = `${s.src}|${s.model ?? ''}|${s.lake}`
+  if (!lakeCache.has(id)) {
+    lakeCache.set(id, await step(`Alplakes ${s.lake}`, async () => {
+      for (const hours of [72, 36, 12]) {
+        const start = stamp(new Date(Date.now() - 6 * 3600e3))
+        const end = stamp(new Date(Date.now() + hours * 3600e3))
+        const url = s.src === 'alplakes3d'
+          ? `https://alplakes-api.eawag.ch/simulations/point/${s.model}/${s.lake}/${start}/${end}/0.5/${s.lat}/${s.lon}`
+          : `https://alplakes-api.eawag.ch/simulations/1d/point/simstrat/${s.lake}/${start}/${end}/0`
+        try {
+          const j = await (await get(url, {}, 60000, 2)).json()
+          const temps = (j.variables.temperature ?? j.variables.T).data
+          const series = j.time.map((t, i) => [Math.round(Date.parse(t) / 1000), Math.round(temps[i] * 10) / 10]).filter((x) => Number.isFinite(x[1]))
+          if (series.length) return series
+        } catch (e) {
+          if (hours === 12) throw e
+        }
+      }
+      throw new Error('aucune donnée')
+    }, null))
+  }
+  lakes[s.key] = lakeCache.get(id) ?? previous.lakes?.[s.key] ?? null
+}
+
 const out = {
   generatedAt: new Date().toISOString(),
   quake,
   energy,
   avalanche,
+  lakes,
   atlas: { zurichDogs: zurich.dogs, zurichDogsYear: zurich.year, baselToilets, baselDogSigns, stGallenBins, fondueRaclette, points },
 }
 await mkdir(new URL('../public/data/', import.meta.url), { recursive: true })

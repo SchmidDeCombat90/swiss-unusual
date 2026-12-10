@@ -5,7 +5,8 @@ import { Section, SectionHead, Shown } from '../components/bits'
 
 const rows: [string, string, string][] = [
   ['transport.opendata.ch', 'Départs et retards', 'Direct'],
-  ['api.existenz.ch (OFEV)', 'Température des lacs et rivières', 'Direct'],
+  ['api.existenz.ch (OFEV)', 'Température des rivières', 'Direct'],
+  ['Alplakes (Eawag)', 'Température de surface des lacs (modèle)', 'Chaque nuit, prévisions sur 3 jours'],
   ['open-meteo.com (MétéoSuisse ICON-CH1)', 'Météo', 'Direct'],
   ['coinpaprika.com', 'Bitcoin en CHF', 'Direct'],
   ['sunrise-sunset.org', 'Lever et coucher du soleil', 'Direct'],
