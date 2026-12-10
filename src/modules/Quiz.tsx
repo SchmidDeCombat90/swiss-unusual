@@ -131,7 +131,7 @@ function Rounds({ pool, level, setLevel, communes, votes, quakes, topo }: {
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--al-space-3)', alignItems: 'center' }}>
             <div className="seg" role="group" aria-label="Difficulté">
               {LEVELS.map((l) => (
-                <button key={l.id} type="button" aria-pressed={l.id === level} onClick={() => setLevel(l.id)} title={l.hint}>{l.label}</button>
+                <button key={l.id} type="button" aria-pressed={l.id === level} onClick={() => setLevel(l.id)}>{l.label}</button>
               ))}
             </div>
             <Typography variant="caption" className="muted">{LEVELS.find((l) => l.id === level)!.hint} · {fmt0(pool.length)} communes</Typography>

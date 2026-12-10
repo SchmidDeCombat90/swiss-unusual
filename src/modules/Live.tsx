@@ -33,7 +33,7 @@ export function Live({ relay, city, setCity, water, weather }: {
               const w = nearestWater(list, city.lat, city.lon)
               return (
                 <Tile label={w ? `${w.body} à ${w.station}` : 'Cours d\'eau'} value={w ? `${fmt1(w.temp)} °C` : '—'}
-                  note={w ? `${w.type === 'lake' ? 'lac' : 'rivière'} mesuré le plus proche, à ${fmt0(km(city.lat, city.lon, w.lat, w.lon))} km` : ''} />
+                  note={w ? `${w.type === 'lake' ? 'lac mesuré le plus proche' : 'rivière mesurée la plus proche'}, à ${fmt0(km(city.lat, city.lon, w.lat, w.lon))} km` : ''} />
               )
             }}
           </Shown>
