@@ -16,6 +16,11 @@ const rows: [string, string, string][] = [
   ['Service sismologique suisse (ETH)', 'Séismes', 'Chaque nuit'],
   ['energy-charts.info', 'Production d\'électricité', 'Chaque nuit'],
   ['SLF', 'Bulletin d\'avalanches', 'Chaque nuit'],
+  ['LINDAS · ElCom', 'Prix de l\'électricité par commune', 'Chaque nuit'],
+  ['OFS · résultats des votations', 'Votations par commune depuis 1981', 'Chaque nuit'],
+  ['Swissvotes (CC BY 4.0)', 'Votations par canton depuis 1848', 'Chaque nuit'],
+  ['api.gbif.org', 'Espèces observées', 'Direct'],
+  ['swiss-maps (Interactive Things, BSD)', 'Contours des communes et cantons 2026', 'Fixe'],
 ]
 
 export function Sources({ relay }: { relay: Load<Relay> }) {
@@ -48,7 +53,7 @@ export function Sources({ relay }: { relay: Load<Relay> }) {
         </div>
         <Typography variant="caption" className="muted" style={{ marginTop: 'var(--al-space-4)', display: 'block' }}>
           Dernière récupération nocturne : <Shown load={relay}>{(r) => new Date(r.generatedAt).toLocaleString('fr-CH', { timeZone: 'Europe/Zurich' })}</Shown>.
-          {' '}Données : OFEV, MétéoSuisse, villes de Zurich, Bâle et Saint-Gall, © contributeurs OpenStreetMap (ODbL), SED/ETH Zurich, SLF, Fraunhofer ISE.
+          {' '}Données : OFEV, MétéoSuisse, villes de Zurich, Bâle et Saint-Gall, © contributeurs OpenStreetMap (ODbL), SED/ETH Zurich, SLF, Fraunhofer ISE, ElCom, OFS, Swissvotes, GBIF, swisstopo.
         </Typography>
       </GridItem>
     </Section>

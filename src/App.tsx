@@ -5,7 +5,9 @@ import { Hero } from './modules/Hero'
 import { Atlas } from './modules/Atlas'
 import { Live } from './modules/Live'
 import { Bain } from './modules/Bain'
-import { Soon } from './modules/Soon'
+import { Commune } from './modules/Commune'
+import { Quiz } from './modules/Quiz'
+import { Votes } from './modules/Votes'
 import { Sources } from './modules/Sources'
 
 const MIN = 60_000
@@ -38,14 +40,11 @@ export default function App() {
       <main>
         <Hero relay={relay} />
         <Atlas relay={relay} />
-        <Soon id="commune" num="02" title="Ta commune en 30 secondes" surface="ink"
-          text="Tape ta commune et découvre son prix de l'électricité, le dernier séisme ressenti, le lac le plus proche, sa votation la plus serrée et la raclette la plus proche." />
-        <Soon id="quiz" num="03" title="Devine la commune"
-          text="Des indices tirés des données, une carte, un clic. Plus tu es proche, plus tu marques de points." />
+        <Commune />
+        <Quiz />
         <Live relay={relay} aare={aare} weather={weather} />
         <Bain aare={aare} weather={weather} />
-        <Soon id="votes" num="06" title="Le Röstigraben, votation par votation"
-          text="Toutes les votations fédérales depuis 1848 sur une carte qui défile dans le temps." />
+        <Votes />
         <Sources relay={relay} />
       </main>
     </>

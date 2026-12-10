@@ -245,8 +245,8 @@ await step('quakes', async () => {
 // ---------- 02 : fondue et raclette dans OpenStreetMap ----------
 await step('raclette', async () => {
   const q = `[out:json][timeout:120];area["ISO3166-1"="CH"]["admin_level"="2"]->.a;
-    (nwr["cuisine"~"fondue|raclette"](area.a);nwr["amenity"="restaurant"]["name"~"fondue|raclette|caquelon",i](area.a););out center tags;`
-  const mirrors = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://maps.mail.ru/osm/tools/overpass/api/interpreter']
+    (nwr["cuisine"~"fondue|raclette"](area.a);nwr["amenity"="restaurant"]["name"~"[Ff]ondue|[Rr]aclette|[Cc]aquelon"](area.a););out center tags;`
+  const mirrors = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass-api.de/api/interpreter']
   let j, last
   for (const m of mirrors) {
     try {
