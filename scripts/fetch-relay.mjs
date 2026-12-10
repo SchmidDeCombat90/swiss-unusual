@@ -6,15 +6,26 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises'
 const OUT = new URL('../public/data/relay.json', import.meta.url)
 const UA = { 'User-Agent': 'swiss-unusual (github.com/SchmidDeCombat90/swiss-unusual)' }
 
-async function get(url, opts = {}, timeoutMs = 60000) {
-  const ctrl = new AbortController()
-  const t = setTimeout(() => ctrl.abort(), timeoutMs)
-  try {
-    const res = await fetch(url, { ...opts, headers: { ...UA, ...(opts.headers ?? {}) }, signal: ctrl.signal })
-    if (!res.ok) throw new Error(`HTTP ${res.status} ${url}`)
-    return res
-  } finally {
-    clearTimeout(t)
+async function get(url, opts = {}, timeoutMs = 120000, tries = 4) {
+  // Nouvelles tentatives en cas de coupure réseau, 429 (trop de requêtes) ou erreur serveur 5xx
+  for (let attempt = 1; ; attempt++) {
+    const ctrl = new AbortController()
+    const t = setTimeout(() => ctrl.abort(), timeoutMs)
+    try {
+      const res = await fetch(url, { ...opts, headers: { ...UA, ...(opts.headers ?? {}) }, signal: ctrl.signal })
+      if (res.ok) return res
+      const retryable = res.status === 429 || res.status >= 500
+      if (!retryable || attempt >= tries) throw new Error(`HTTP ${res.status} ${url}`)
+      const wait = Number(res.headers.get('retry-after')) * 1000 || 5000 * 2 ** (attempt - 1)
+      console.warn(`  … HTTP ${res.status}, nouvel essai dans ${Math.round(wait / 1000)} s`)
+      await new Promise((r) => setTimeout(r, wait))
+    } catch (e) {
+      if (String(e.message).startsWith('HTTP ') || attempt >= tries) throw e
+      console.warn(`  … ${e.message}, nouvel essai`)
+      await new Promise((r) => setTimeout(r, 5000 * 2 ** (attempt - 1)))
+    } finally {
+      clearTimeout(t)
+    }
   }
 }
 const json = async (url, opts) => (await get(url, opts)).json()
@@ -68,7 +79,7 @@ const fondueRaclette = await step('Overpass fondue', async () => {
   let last
   for (const m of mirrors) {
     try {
-      const j = await json(m, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } })
+      const j = await (await get(m, { method: 'POST', body: 'data=' + encodeURIComponent(q), headers: { 'Content-Type': 'application/x-www-form-urlencoded' } }, 90000, 2)).json()
       return Number(j.elements[0].tags.total)
     } catch (e) { last = e }
   }
