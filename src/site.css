@@ -6,7 +6,8 @@ body {
   color: var(--al-ink);
 }
 
-.site-header nav a { text-decoration: none; }
+.site-header nav a { text-decoration: none; color: inherit; font-weight: 500; }
+.site-header nav a:hover { color: var(--al-accent); }
 
 .big {
   font-size: clamp(3rem, 6vw, 4.5rem);
