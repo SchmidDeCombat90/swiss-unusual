@@ -8,11 +8,11 @@ Site React construit avec [Alpina UI](https://alpinaui.com/) et des données ouv
 | N° | Module | État |
 | --- | --- | --- |
 | 01 | Atlas de la Suisse absurde | en ligne |
-| 02 | Ta commune en 30 secondes | à venir |
-| 03 | Devine la commune (quiz) | à venir |
+| 02 | Ta commune en 30 secondes | en ligne |
+| 03 | Devine la commune (quiz) | en ligne |
 | 04 | La Suisse en direct | en ligne |
 | 05 | Baignade ou fondue ? | en ligne |
-| 06 | Le Röstigraben, votation par votation | à venir |
+| 06 | Le Röstigraben, votation par votation | en ligne |
 
 ## Comment ça marche
 
